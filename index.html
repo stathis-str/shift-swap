@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Shift Hub</title>
+    <style>
+        body { background-color: #f1f5f9; color: #1e293b; font-family: sans-serif; margin: 0; padding: 10px; }
+        .container { width: 100%; max-width: 900px; margin: 0 auto; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        
+        #status { width: 100%; padding: 8px; margin-bottom: 15px; border-radius: 4px; text-align: center; background-color: #dcfce7; color: #166534; font-weight: bold; border: 1px solid #22c55e; }
+
+        .controls { text-align: center; margin-bottom: 20px; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        button { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #2563eb; color: white; border: none; border-radius: 4px; }
+        select { padding: 8px; font-size: 14px; }
+
+        /* The Mighty Table */
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th { padding: 10px; background: #f8fafc; color: #64748b; font-size: 12px; text-transform: uppercase; border: 1px solid #e2e8f0; }
+        td { border: 1px solid #e2e8f0; height: 110px; vertical-align: top; padding: 4px; cursor: pointer; width: 14.28%; }
+        td:hover { background-color: #f1f7ff; }
+        
+        .day-num { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+        .other { background-color: #f8fafc; color: #cbd5e1; }
+
+        .badge { display: block; font-size: 11px; padding: 2px; margin: 1px 0; text-align: center; border-radius: 3px; color: #000; border: 1px solid transparent; }
+        .p-shift { background: #fef08a; } /* Πρωί */
+        .m-shift { background: #fed7aa; } /* Μεσημέρι */
+        .a-shift { background: #fdba74; } /* Απόγευμα */
+        .n-shift { background: #cbd5e1; } /* Νύχτα */
+        .highlight { border: 2px solid #2563eb !important; font-weight: bold; }
+
+        /* Modal */
+        #pop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; }
+        .pop-content { background: white; width: 85%; max-width: 420px; margin: 40px auto; padding: 20px; border-radius: 8px; max-height: 80vh; overflow-y: auto; }
+        .card { background: #f1f5f9; padding: 10px; margin-top: 10px; border-left: 4px solid #2563eb; font-size: 13px; line-height: 2; }
+        
+        /* Inline suggestion styling */
+        .sugg-date { padding: 2px 6px; border-radius: 4px; font-weight: bold; margin: 0 2px; border: 1px solid rgba(0,0,0,0.1); color: #000; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="status">SYSTEM ONLINE: Logic v1.7.1</div>
+    
+    <div class="controls">
+        <b>Team:</b>
+        <select id="teamSel" onchange="run()">
+            <option value="0">Α</option><option value="1">Β</option>
+            <option value="2">Γ</option><option value="3">Δ</option>
+            <option value="4">Ε</option><option value="5">Ζ</option>
+        </select>
+        &nbsp;
+        <button onclick="move(-1)">Prev</button>
+        <b id="mLabel" style="display:inline-block; width: 150px;"></b>
+        <button onclick="move(1)">Next</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th>
+            </tr>
+        </thead>
+        <tbody id="calBody"></tbody>
+    </table>
+</div>
+
+<div id="pop">
+    <div class="pop-content">
+        <h3 id="popDate" style="margin-top:0;"></h3>
+        <div id="popShifts" style="background: #f8fafc; padding: 8px; border-radius: 4px; font-weight: bold; font-size: 14px;"></div>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 15px 0;">
+        <div id="popResults"></div>
+        <br>
+        <button onclick="closePop()" style="width:100%; background:#64748b; padding: 10px; font-weight: bold; color:white; border:none; border-radius:4px; cursor:pointer;">CLOSE</button>
+    </div>
+</div>
+
+<script>
+    var teams = ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ζ'];
+    var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    var anchor = new Date(2026, 7, 26);
+    var cycle = [
+        {p:'Δ', m:'Ε', a:'Ζ', n:'Δ'}, 
+        {p:'Ε', m:'Ζ', a:'Α', n:'Ε'}, 
+        {p:'Ζ', m:'Α', a:'Β', n:'Ζ'}, 
+        {p:'Α', m:'Β', a:'Γ', n:'Α'}, 
+        {p:'Β', m:'Γ', a:'Δ', n:'Β'}, 
+        {p:'Γ', m:'Δ', a:'Ε', n:'Γ'}
+    ];
+    var view = new Date();
+
+    // Map shift types to the hex colors used in CSS
+    var shiftColors = {
+        'p': '#fef08a',
+        'm': '#fed7aa',
+        'a': '#fdba74',
+        'n': '#cbd5e1'
+    };
+
+    function getS(d) {
+        var s = Date.UTC(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
+        var t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+        var diff = Math.floor((t - s) / 86400000);
+        var i = ((diff % 6) + 6) % 6;
+        return cycle[i];
+    }
+
+    function getActiveShift(team, d) {
+        var s = getS(d);
+        if (s.p === team) return 'p';
+        if (s.m === team) return 'm';
+        if (s.a === team) return 'a';
+        if (s.n === team) return 'n';
+        return null;
+    }
+
+    function checkEligible(team, d, shiftToTake) {
+        var active = getActiveShift(team, d);
+        if (active !== null) return { ok: false, exc: false }; 
+
+        var yest = new Date(d.getTime()); 
+        yest.setDate(yest.getDate() - 1);
+        var comingOffNight = (getS(yest).n === team);
+
+        if (!comingOffNight) return { ok: true, exc: false }; 
+        
+        // Exception: Night to Afternoon turnaround
+        if (comingOffNight && shiftToTake === 'a') return { ok: true, exc: true }; 
+
+        return { ok: false, exc: false };
+    }
+
+    function move(n) {
+        view.setMonth(view.getMonth() + n);
+        run();
+    }
+
+    function run() {
+        var body = document.getElementById('calBody');
+        var myT = teams[document.getElementById('teamSel').value];
+        var m = view.getMonth();
+        var y = view.getFullYear();
+        document.getElementById('mLabel').innerText = months[m] + " " + y;
+        
+        var first = new Date(y, m, 1);
+        var start = new Date(y, m, 1 - first.getDay());
+        var html = "";
+        var curr = new Date(start.getTime());
+
+        for (var row = 0; row < 6; row++) {
+            html += "<tr>";
+            for (var col = 0; col < 7; col++) {
+                var s = getS(curr);
+                var isOther = (curr.getMonth() !== m);
+                var cls = isOther ? "other" : "";
+                
+                html += "<td class='"+cls+"' onclick='openPop("+curr.getTime()+")'>";
+                html += "<div class='day-num'>"+curr.getDate()+"</div>";
+                html += "<span class='badge p-shift "+(s.p==myT?'highlight':'')+"'>Π: "+s.p+"</span>";
+                html += "<span class='badge m-shift "+(s.m==myT?'highlight':'')+"'>Μ: "+s.m+"</span>";
+                html += "<span class='badge a-shift "+(s.a==myT?'highlight':'')+"'>Α: "+s.a+"</span>";
+                html += "<span class='badge n-shift "+(s.n==myT?'highlight':'')+"'>Ν: "+s.n+"</span>";
+                html += "</td>";
+                
+                curr.setDate(curr.getDate() + 1);
+            }
+            html += "</tr>";
+        }
+        body.innerHTML = html;
+    }
+
+    function openPop(ts) {
+        var d = new Date(ts);
+        var myT = teams[document.getElementById('teamSel').value];
+        var s = getS(d);
+        
+        document.getElementById('popDate').innerText = d.toDateString();
+        document.getElementById('popShifts').innerHTML = "Π: "+s.p+" | Μ: "+s.m+" | Α: "+s.a+" | Ν: "+s.n;
+        
+        var res = document.getElementById('popResults');
+        
+        // Check what shift the current user is trying to swap away
+        var myShift = getActiveShift(myT, d);
+        
+        if (!myShift) {
+            res.innerHTML = "<p style='color:green; font-size: 1.1em;'><b>You have no active shift to swap today.</b></p>";
+        } else {
+            var h = "<b style='color:#2563eb;'>Swap Options (DD/MM):</b><br>";
+            var foundAny = false;
+
+            for (var i=0; i<6; i++) {
+                var other = teams[i];
+                if (other === myT) continue;
+                
+                // Can the other team cover my specific shift today?
+                var covMe = checkEligible(other, d, myShift);
+                if (!covMe.ok) continue;
+                
+                var past = [], fut = [], off = 1;
+                while((past.length < 3 || fut.length < 3) && off < 70) {
+                    // Check Past
+                    if (past.length < 3) {
+                        var pD = new Date(d.getTime()); pD.setDate(pD.getDate()-off);
+                        var oShiftP = getActiveShift(other, pD);
+                        
+                        if (oShiftP) { // Other team has a shift on this past day to give me
+                            var meCovP = checkEligible(myT, pD, oShiftP);
+                            if (meCovP.ok) {
+                                var color = shiftColors[oShiftP];
+                                var style = "background-color:"+color+";";
+                                past.push("<span class='sugg-date' style='"+style+"'>"+pD.getDate()+"/"+(pD.getMonth()+1)+"</span>");
+                            }
+                        }
+                    }
+                    
+                    // Check Future
+                    if (fut.length < 3) {
+                        var fD = new Date(d.getTime()); fD.setDate(fD.getDate()+off);
+                        var oShiftF = getActiveShift(other, fD);
+                        
+                        if (oShiftF) { // Other team has a shift on this future day to give me
+                            var meCovF = checkEligible(myT, fD, oShiftF);
+                            if (meCovF.ok) {
+                                var color = shiftColors[oShiftF];
+                                var style = "background-color:"+color+";";
+                                fut.push("<span class='sugg-date' style='"+style+"'>"+fD.getDate()+"/"+(fD.getMonth()+1)+"</span>");
+                            }
+                        }
+                    }
+                    off++;
+                }
+                
+                if (past.length > 0 || fut.length > 0) {
+                    foundAny
