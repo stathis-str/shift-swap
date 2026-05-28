@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Shift Hub</title>
     <style>
         body { background-color: #f1f5f9; color: #1e293b; font-family: sans-serif; margin: 0; padding: 10px; }
@@ -10,51 +10,70 @@
         
         #status { width: 100%; padding: 8px; margin-bottom: 15px; border-radius: 4px; text-align: center; background-color: #dcfce7; color: #166534; font-weight: bold; border: 1px solid #22c55e; }
 
-        .controls { text-align: center; margin-bottom: 20px; padding: 10px; border-bottom: 1px solid #e2e8f0; }
-        button { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #2563eb; color: white; border: none; border-radius: 4px; }
-        select { padding: 8px; font-size: 14px; }
+        /* Fixed Mobile Controls Alignment */
+        .controls { 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px; 
+            padding: 10px; 
+            border-bottom: 1px solid #e2e8f0; 
+        }
+        .nav-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+        }
+        
+        button { padding: 10px 16px; font-size: 16px; cursor: pointer; background: #2563eb; color: white; border: none; border-radius: 4px; touch-action: manipulation; }
+        select { padding: 10px; font-size: 16px; border-radius: 4px; border: 1px solid #cbd5e1; background: white; }
 
-        /* The Mighty Table */
+        #mLabel { text-align: center; font-weight: bold; min-width: 130px; font-size: 16px; }
+
+        /* The Calendar Table */
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        th { padding: 10px; background: #f8fafc; color: #64748b; font-size: 12px; text-transform: uppercase; border: 1px solid #e2e8f0; }
-        td { border: 1px solid #e2e8f0; height: 110px; vertical-align: top; padding: 4px; cursor: pointer; width: 14.28%; }
-        td:hover { background-color: #f1f7ff; }
+        th { padding: 8px; background: #f8fafc; color: #64748b; font-size: 11px; text-transform: uppercase; border: 1px solid #e2e8f0; }
+        td { border: 1px solid #e2e8f0; height: 100px; vertical-align: top; padding: 4px; cursor: pointer; width: 14.28%; }
         
         .day-num { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
         .other { background-color: #f8fafc; color: #cbd5e1; }
 
-        .badge { display: block; font-size: 11px; padding: 2px; margin: 1px 0; text-align: center; border-radius: 3px; color: #000; border: 1px solid transparent; }
-        .p-shift { background: #fef08a; } /* Πρωί */
-        .m-shift { background: #fed7aa; } /* Μεσημέρι */
-        .a-shift { background: #fdba74; } /* Απόγευμα */
-        .n-shift { background: #cbd5e1; } /* Νύχτα */
+        .badge { display: block; font-size: 10px; padding: 2px; margin: 1px 0; text-align: center; border-radius: 3px; color: #000; border: 1px solid transparent; }
+        .p-shift { background: #fef08a; } 
+        .m-shift { background: #fed7aa; } 
+        .a-shift { background: #fdba74; } 
+        .n-shift { background: #cbd5e1; } 
         .highlight { border: 2px solid #2563eb !important; font-weight: bold; }
 
-        /* Modal */
-        #pop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; }
-        .pop-content { background: white; width: 85%; max-width: 420px; margin: 40px auto; padding: 20px; border-radius: 8px; max-height: 80vh; overflow-y: auto; }
-        .card { background: #f1f5f9; padding: 10px; margin-top: 10px; border-left: 4px solid #2563eb; font-size: 13px; line-height: 2; }
-        
-        /* Inline suggestion styling */
+        /* Modal Popup */
+        #pop { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; }
+        .pop-content { background: white; width: 90%; max-width: 400px; margin: 20px auto; padding: 20px; border-radius: 8px; max-height: 85vh; overflow-y: auto; box-sizing: border-box; }
+        .card { background: #f1f5f9; padding: 10px; margin-top: 10px; border-left: 4px solid #2563eb; font-size: 13px; line-height: 1.8; }
         .sugg-date { padding: 2px 6px; border-radius: 4px; font-weight: bold; margin: 0 2px; border: 1px solid rgba(0,0,0,0.1); color: #000; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <div id="status">SYSTEM ONLINE: Logic v1.7.1</div>
+    <div id="status">SYSTEM ONLINE: Logic v1.7.3</div>
     
     <div class="controls">
-        <b>Team:</b>
-        <select id="teamSel" onchange="run()">
-            <option value="0">Α</option><option value="1">Β</option>
-            <option value="2">Γ</option><option value="3">Δ</option>
-            <option value="4">Ε</option><option value="5">Ζ</option>
-        </select>
-        &nbsp;
-        <button onclick="move(-1)">Prev</button>
-        <b id="mLabel" style="display:inline-block; width: 150px;"></b>
-        <button onclick="move(1)">Next</button>
+        <div>
+            <b>Team:</b>
+            <select id="teamSel" onchange="run()">
+                <option value="0">&#x0391;</option><option value="1">&#x0392;</option>
+                <option value="2">&#x0393;</option><option value="3">&#x0394;</option>
+                <option value="4">&#x0395;</option><option value="5">&#x0396;</option>
+            </select>
+        </div>
+        <div class="nav-row">
+            <button onclick="move(-1)">Prev</button>
+            <div id="mLabel"></div>
+            <button onclick="move(1)">Next</button>
+        </div>
     </div>
 
     <table>
@@ -70,28 +89,28 @@
 <div id="pop">
     <div class="pop-content">
         <h3 id="popDate" style="margin-top:0;"></h3>
-        <div id="popShifts" style="background: #f8fafc; padding: 8px; border-radius: 4px; font-weight: bold; font-size: 14px;"></div>
+        <div id="popShifts" style="background: #f8fafc; padding: 10px; border-radius: 4px; font-weight: bold; font-size: 14px; text-align: center;"></div>
         <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 15px 0;">
         <div id="popResults"></div>
         <br>
-        <button onclick="closePop()" style="width:100%; background:#64748b; padding: 10px; font-weight: bold; color:white; border:none; border-radius:4px; cursor:pointer;">CLOSE</button>
+        <button onclick="closePop()" style="width:100%; background:#64748b; font-weight: bold;">CLOSE</button>
     </div>
 </div>
 
 <script>
-    var teams = ['Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ζ'];
+    // Unicode Escapes for Greek characters to prevent encoding crashes
+    var teams = ['\u0391', '\u0392', '\u0393', '\u0394', '\u0395', '\u0396'];
     var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     var anchor = new Date(2026, 7, 26);
     var cycle = [
-        {p:'Δ', m:'Ε', a:'Ζ', n:'Δ'}, 
-        {p:'Ε', m:'Ζ', a:'Α', n:'Ε'}, 
-        {p:'Ζ', m:'Α', a:'Β', n:'Ζ'}, 
-        {p:'Α', m:'Β', a:'Γ', n:'Α'}, 
-        {p:'Β', m:'Γ', a:'Δ', n:'Β'}, 
-        {p:'Γ', m:'Δ', a:'Ε', n:'Γ'}
+        {p:'\u0394', m:'\u0395', a:'\u0396', n:'\u0394'}, 
+        {p:'\u0395', m:'\u0396', a:'\u0391', n:'\u0395'}, 
+        {p:'\u0396', m:'\u0391', a:'\u0392', n:'\u0396'}, 
+        {p:'\u0391', m:'\u0392', a:'\u0393', n:'\u0391'}, 
+        {p:'\u0392', m:'\u0393', a:'\u0394', n:'\u0392'}, 
+        {p:'\u0393', m:'\u0394', a:'\u0395', n:'\u0393'}
     ];
     var view = new Date();
-
     var shiftColors = { 'p': '#fef08a', 'm': '#fed7aa', 'a': '#fdba74', 'n': '#cbd5e1' };
 
     function getS(d) {
@@ -114,11 +133,9 @@
     function checkEligible(team, d, shiftToTake) {
         var active = getActiveShift(team, d);
         if (active !== null) return { ok: false, exc: false }; 
-
         var yest = new Date(d.getTime()); 
         yest.setDate(yest.getDate() - 1);
         var comingOffNight = (getS(yest).n === team);
-
         if (!comingOffNight) return { ok: true, exc: false }; 
         if (comingOffNight && shiftToTake === 'a') return { ok: true, exc: true }; 
         return { ok: false, exc: false };
@@ -127,36 +144,41 @@
     function move(n) { view.setMonth(view.getMonth() + n); run(); }
 
     function run() {
-        var body = document.getElementById('calBody');
-        var myT = teams[document.getElementById('teamSel').value];
-        var m = view.getMonth();
-        var y = view.getFullYear();
-        document.getElementById('mLabel').innerText = months[m] + " " + y;
-        
-        var first = new Date(y, m, 1);
-        var start = new Date(y, m, 1 - first.getDay());
-        var html = "";
-        var curr = new Date(start.getTime());
+        try {
+            var body = document.getElementById('calBody');
+            var myT = teams[document.getElementById('teamSel').value];
+            var m = view.getMonth();
+            var y = view.getFullYear();
+            document.getElementById('mLabel').innerText = months[m] + " " + y;
+            
+            var first = new Date(y, m, 1);
+            var start = new Date(y, m, 1 - first.getDay());
+            var html = "";
+            var curr = new Date(start.getTime());
 
-        for (var row = 0; row < 6; row++) {
-            html += "<tr>";
-            for (var col = 0; col < 7; col++) {
-                var s = getS(curr);
-                var isOther = (curr.getMonth() !== m);
-                var cls = isOther ? "other" : "";
-                
-                html += "<td class='"+cls+"' onclick='openPop("+curr.getTime()+")'>";
-                html += "<div class='day-num'>"+curr.getDate()+"</div>";
-                html += "<span class='badge p-shift "+(s.p==myT?'highlight':'')+"'>Π: "+s.p+"</span>";
-                html += "<span class='badge m-shift "+(s.m==myT?'highlight':'')+"'>Μ: "+s.m+"</span>";
-                html += "<span class='badge a-shift "+(s.a==myT?'highlight':'')+"'>Α: "+s.a+"</span>";
-                html += "<span class='badge n-shift "+(s.n==myT?'highlight':'')+"'>Ν: "+s.n+"</span>";
-                html += "</td>";
-                curr.setDate(curr.getDate() + 1);
+            for (var row = 0; row < 6; row++) {
+                html += "<tr>";
+                for (var col = 0; col < 7; col++) {
+                    var s = getS(curr);
+                    var isOther = (curr.getMonth() !== m);
+                    var cls = isOther ? "other" : "";
+                    
+                    html += "<td class='"+cls+"' onclick='openPop("+curr.getTime()+")'>";
+                    html += "<div class='day-num'>"+curr.getDate()+"</div>";
+                    html += "<span class='badge p-shift "+(s.p==myT?'highlight':'')+"'>\u03A0: "+s.p+"</span>";
+                    html += "<span class='badge m-shift "+(s.m==myT?'highlight':'')+"'>\u039C: "+s.m+"</span>";
+                    html += "<span class='badge a-shift "+(s.a==myT?'highlight':'')+"'>\u0391: "+s.a+"</span>";
+                    html += "<span class='badge n-shift "+(s.n==myT?'highlight':'')+"'>\u039D: "+s.n+"</span>";
+                    html += "</td>";
+                    curr.setDate(curr.getDate() + 1);
+                }
+                html += "</tr>";
             }
-            html += "</tr>";
+            body.innerHTML = html;
+        } catch(e) {
+            console.error(e);
+            alert("Error in run(): " + e.message);
         }
-        body.innerHTML = html;
     }
 
     function openPop(ts) {
@@ -164,12 +186,12 @@
         var myT = teams[document.getElementById('teamSel').value];
         var s = getS(d);
         document.getElementById('popDate').innerText = d.toDateString();
-        document.getElementById('popShifts').innerHTML = "Π: "+s.p+" | Μ: "+s.m+" | Α: "+s.a+" | Ν: "+s.n;
+        document.getElementById('popShifts').innerHTML = "\u03A0: "+s.p+" | \u039C: "+s.m+" | \u0391: "+s.a+" | \u039D: "+s.n;
         var res = document.getElementById('popResults');
         var myShift = getActiveShift(myT, d);
         
         if (!myShift) {
-            res.innerHTML = "<p style='color:green; font-size: 1.1em;'><b>You have no active shift to swap today.</b></p>";
+            res.innerHTML = "<p style='color:green; font-size: 1.1em;'><b>No active shift to swap today.</b></p>";
         } else {
             var h = "<b style='color:#2563eb;'>Swap Options (DD/MM):</b><br>";
             var foundAny = false;
@@ -210,7 +232,8 @@
 
     function closePop() { document.getElementById('pop').style.display = 'none'; }
     
-    document.addEventListener("DOMContentLoaded", function() { run(); });
+    // Immediate execution for maximum compatibility
+    run();
 </script>
 </body>
 </html>
