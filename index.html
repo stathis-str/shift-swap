@@ -2,6 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shift Hub</title>
     <style>
         body { background-color: #f1f5f9; color: #1e293b; font-family: sans-serif; margin: 0; padding: 10px; }
@@ -91,13 +92,7 @@
     ];
     var view = new Date();
 
-    // Map shift types to the hex colors used in CSS
-    var shiftColors = {
-        'p': '#fef08a',
-        'm': '#fed7aa',
-        'a': '#fdba74',
-        'n': '#cbd5e1'
-    };
+    var shiftColors = { 'p': '#fef08a', 'm': '#fed7aa', 'a': '#fdba74', 'n': '#cbd5e1' };
 
     function getS(d) {
         var s = Date.UTC(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());
@@ -125,17 +120,11 @@
         var comingOffNight = (getS(yest).n === team);
 
         if (!comingOffNight) return { ok: true, exc: false }; 
-        
-        // Exception: Night to Afternoon turnaround
         if (comingOffNight && shiftToTake === 'a') return { ok: true, exc: true }; 
-
         return { ok: false, exc: false };
     }
 
-    function move(n) {
-        view.setMonth(view.getMonth() + n);
-        run();
-    }
+    function move(n) { view.setMonth(view.getMonth() + n); run(); }
 
     function run() {
         var body = document.getElementById('calBody');
@@ -163,7 +152,6 @@
                 html += "<span class='badge a-shift "+(s.a==myT?'highlight':'')+"'>Α: "+s.a+"</span>";
                 html += "<span class='badge n-shift "+(s.n==myT?'highlight':'')+"'>Ν: "+s.n+"</span>";
                 html += "</td>";
-                
                 curr.setDate(curr.getDate() + 1);
             }
             html += "</tr>";
@@ -175,13 +163,9 @@
         var d = new Date(ts);
         var myT = teams[document.getElementById('teamSel').value];
         var s = getS(d);
-        
         document.getElementById('popDate').innerText = d.toDateString();
         document.getElementById('popShifts').innerHTML = "Π: "+s.p+" | Μ: "+s.m+" | Α: "+s.a+" | Ν: "+s.n;
-        
         var res = document.getElementById('popResults');
-        
-        // Check what shift the current user is trying to swap away
         var myShift = getActiveShift(myT, d);
         
         if (!myShift) {
@@ -189,48 +173,44 @@
         } else {
             var h = "<b style='color:#2563eb;'>Swap Options (DD/MM):</b><br>";
             var foundAny = false;
-
             for (var i=0; i<6; i++) {
                 var other = teams[i];
                 if (other === myT) continue;
-                
-                // Can the other team cover my specific shift today?
                 var covMe = checkEligible(other, d, myShift);
                 if (!covMe.ok) continue;
-                
                 var past = [], fut = [], off = 1;
                 while((past.length < 3 || fut.length < 3) && off < 70) {
-                    // Check Past
                     if (past.length < 3) {
                         var pD = new Date(d.getTime()); pD.setDate(pD.getDate()-off);
                         var oShiftP = getActiveShift(other, pD);
-                        
-                        if (oShiftP) { // Other team has a shift on this past day to give me
+                        if (oShiftP) {
                             var meCovP = checkEligible(myT, pD, oShiftP);
-                            if (meCovP.ok) {
-                                var color = shiftColors[oShiftP];
-                                var style = "background-color:"+color+";";
-                                past.push("<span class='sugg-date' style='"+style+"'>"+pD.getDate()+"/"+(pD.getMonth()+1)+"</span>");
-                            }
+                            if (meCovP.ok) past.push("<span class='sugg-date' style='background-color:"+shiftColors[oShiftP]+"'>"+pD.getDate()+"/"+(pD.getMonth()+1)+"</span>");
                         }
                     }
-                    
-                    // Check Future
                     if (fut.length < 3) {
                         var fD = new Date(d.getTime()); fD.setDate(fD.getDate()+off);
                         var oShiftF = getActiveShift(other, fD);
-                        
-                        if (oShiftF) { // Other team has a shift on this future day to give me
+                        if (oShiftF) {
                             var meCovF = checkEligible(myT, fD, oShiftF);
-                            if (meCovF.ok) {
-                                var color = shiftColors[oShiftF];
-                                var style = "background-color:"+color+";";
-                                fut.push("<span class='sugg-date' style='"+style+"'>"+fD.getDate()+"/"+(fD.getMonth()+1)+"</span>");
-                            }
+                            if (meCovF.ok) fut.push("<span class='sugg-date' style='background-color:"+shiftColors[oShiftF]+"'>"+fD.getDate()+"/"+(fD.getMonth()+1)+"</span>");
                         }
                     }
                     off++;
                 }
-                
                 if (past.length > 0 || fut.length > 0) {
-                    foundAny
+                    foundAny = true;
+                    h += "<div class='card'><b>Team "+other+"</b><br>Past: "+(past.length?past.join(" "):"None")+"<br>Future: "+(fut.length?fut.join(" "):"None")+"</div>";
+                }
+            }
+            res.innerHTML = foundAny ? h : "<p>No matches found.</p>";
+        }
+        document.getElementById('pop').style.display = 'block';
+    }
+
+    function closePop() { document.getElementById('pop').style.display = 'none'; }
+    
+    document.addEventListener("DOMContentLoaded", function() { run(); });
+</script>
+</body>
+</html>
